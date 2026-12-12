@@ -1,0 +1,39 @@
+name: publish-site
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/site.yml'
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch builds and strip badge
+        run: |
+          set -e
+          FILES="index-C6rcunzh.css guard_small-s3.glb thief-s3.glb female-soldier-rigged.glb hiker-rigged.glb guitarist-rigged.glb street_lite-s1.glb supercar_lite-s1.glb suv_lite-s1.glb pistol_vm-QBrXWy0s.glb v1-intro-fQuXxe4V.mp3 v2-garage-DXZ3I5iQ.mp3 v3-vault-DZxQc1Hk.mp3 v4-inside-BQxheTO-.mp3 v5-alarm-DG7hpbkm.mp3 v6-police-CVyN4glr.mp3 v7-clean-DGL03dfZ.mp3 v8-caught-Cp5ZjM7p.mp3 asphalt-Dagk8u7F.jpg asphalt-n-Cfn_2s35.jpg brick-hAMwKJS1.jpg brick-n-BzbPR02E.jpg concrete-BdssXTsP.jpg concrete-n-ssjxXpuL.jpg fajr-01-bank-night-D_fdZ-dj.jpg fajr-05-vault-door-DIg-FeuA.jpg fajr-06-vault-inside-D_UCvSpU.jpg fajr-10-dawn-ByxmpzCI.jpg marble-CS2n3xaQ.jpg marble-n-zKQreCjA.jpg paving-C82c3BmW.jpg paving-n-CLdnkH0q.jpg plaster-Cn9BMhXN.jpg plaster-n-7q5z_O3z.jpg"
+          OFF=https://bank-alfajr-v110.deed.page
+          PRE=https://bank-alfajr-preview.deed.page
+          mkdir -p assets preview/assets
+          for f in $FILES; do
+            curl -fsSL -o "assets/$f" "$OFF/assets/$f"
+            curl -fsSL -o "preview/assets/$f" "$PRE/assets/$f"
+          done
+          curl -fsSL -o assets/index-v112.js "$OFF/assets/index-v112.js"
+          curl -fsSL -o preview/assets/index-v116.js "$PRE/assets/index-v116.js"
+          curl -fsSL "$OFF/" | sed '/data-deed-badge/d;/data-deed-report/d' > index.html
+          curl -fsSL "$PRE/" | sed '/data-deed-badge/d;/data-deed-report/d' > preview/index.html
+          test -s index.html
+          test -s preview/index.html
+          grep -c 'index-v112.js' index.html
+          grep -c 'index-v116.js' preview/index.html
+      - name: commit
+        run: |
+          git config user.name "site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "publish site (official v112 + preview)"
+          git push
