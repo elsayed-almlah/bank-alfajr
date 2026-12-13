@@ -58,7 +58,7 @@ jobs:
           node --check preview/assets/index-v117.js || true
           sed -e 's|assets/index-v116.js|assets/index-v117.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
-          grep -q 'f3-act{margin-bottom:14px' /tmp/pi.html || sed -i 's|</head>|<style>.f3-act{margin-bottom:14px!important}</style></head>|' /tmp/pi.html
+          grep -q 'f3-act{margin-bottom:14px' /tmp/pi.html || sed -i 's|</head>|<style>.f3-act{position:fixed!important;left:14px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 168px)!important;margin:0!important;max-width:172px!important;align-self:auto!important;z-index:5}</style></head>|' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
           grep -c 'index-v117.js' preview/index.html
       - name: commit
