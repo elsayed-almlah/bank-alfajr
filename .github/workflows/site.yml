@@ -55,7 +55,7 @@ jobs:
           rep('طوّر الشنطة · ٦٠٠٬٠٠٠', 'طوّر الشنطة\\n٦٠٠٬٠٠٠')
           rep('طوّر المسدس · ٤٠٠٬٠٠٠', 'طوّر المسدس\\n٤٠٠٬٠٠٠')
           rep('this.bagUp=0,this.gunUp=0,',
-              'this.bagUp=0,this.gunUp=0,this.carRented=0,this.carStolen=0,this.pcar=[],', 2)
+              'this.bagUp=0,this.gunUp=0,this.carRented=0,this.carStolen=0,this.pcar=[],this.job=0,', 2)
           rep('enterCar(t=0){if(this.state!=="play")return;',
               'enterCar(t=0){if(this.state!=="play")return;'
               'if(!this.carRented&&!this.carStolen){this.carStolen=!0;'
@@ -90,17 +90,28 @@ jobs:
               '(this.state==="play"||this.state==="drive")&&this.updatePoliceCars(t),(this.state==="play"||this.state==="drive")&&this.updateCops(t),', 1)
           rep('rt:W.carRented?1:0,sl:W.carStolen?1:0,',
               'rt:W.carRented?1:0,sl:W.carStolen?1:0,pc:(W.pcar||[]).map(j=>[Math.round(j.x),Math.round(j.z)]),', 1)
-          rep('Lo="v116"', 'Lo="v120"')
-          io.open('preview/assets/index-v120.js', 'w', encoding='utf-8').write(s)
+          rep('n("table","خد الفلوس من الطاولة"',
+              'n("job","مهمة جانبية\\nشنطة في الزقاق",-45,34,3,1.2,'
+              '()=>this.state==="play"&&this.job===0,'
+              '()=>{this.job=1,this.sfx("click"),this.toastMsg("مهمة جانبية: هات الشنطة من آخر الشارع")}),'
+              'n("jobpick","هات الشنطة\\n+٢٥٠٬٠٠٠",-45,28,3,1.4,'
+              '()=>this.state==="play"&&this.job===1,'
+              '()=>{this.job=2,this.loot+=25e4,this.slots=Math.min(this.bagCap,this.slots+2),this.sfx("click"),'
+              'this.toastMsg("الشغلة خلصت: +٢٥٠٬٠٠٠ جنيه في الشنطة")}),'
+              'n("table","خد الفلوس من الطاولة"', 1)
+          rep('rt:W.carRented?1:0,sl:W.carStolen?1:0,',
+              'rt:W.carRented?1:0,sl:W.carStolen?1:0,jb:W.job||0,', 1)
+          rep('Lo="v116"', 'Lo="v121"')
+          io.open('preview/assets/index-v121.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v120.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v121.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v120.js' preview/index.html
+          grep -c 'index-v121.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
