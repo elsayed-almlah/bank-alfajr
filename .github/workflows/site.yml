@@ -55,7 +55,7 @@ jobs:
           rep('طوّر الشنطة · ٦٠٠٬٠٠٠', 'طوّر الشنطة\\n٦٠٠٬٠٠٠')
           rep('طوّر المسدس · ٤٠٠٬٠٠٠', 'طوّر المسدس\\n٤٠٠٬٠٠٠')
           rep('this.bagUp=0,this.gunUp=0,',
-              'this.bagUp=0,this.gunUp=0,this.carRented=0,this.carStolen=0,this.pcar=[],this.job=0,this.jobD=0,this.jobDT=0,', 2)
+              'this.bagUp=0,this.gunUp=0,this.carRented=0,this.carStolen=0,this.pcar=[],this.job=0,this.jobD=0,this.jobDT=0,this.jobS=0,', 2)
           rep('enterCar(t=0){if(this.state!=="play")return;',
               'enterCar(t=0){if(this.state!=="play")return;'
               'if(!this.carRented&&!this.carStolen){this.carStolen=!0;'
@@ -114,17 +114,31 @@ jobs:
           rep('this.state==="play"&&this.updateEscalation(t),',
               'this.jobD===1&&(this.jobDT-=t,this.jobDT<=0&&(this.jobD=3,this.toastMsg("فات الوقت. التوصيل فشل"))),this.state==="play"&&this.updateEscalation(t),', 1)
           rep('jb:W.job||0,', 'jb:W.job||0,jd:W.jobD||0,jt:Math.round(W.jobDT||0),', 1)
-          rep('Lo="v116"', 'Lo="v122"')
-          io.open('preview/assets/index-v122.js', 'w', encoding='utf-8').write(s)
+          rep('this.jobD===1&&(this.jobDT-=t,',
+              '(this.jobS===1||this.jobS===2)&&this.alarmLvl>=3&&(this.jobS=4,this.toastMsg("الإنذار اشتغل. شغلة الخزنة فشلت")),this.jobD===1&&(this.jobDT-=t,', 1)
+          rep('n("dlv","توصيل شنطة\\n٤٥ ثانية · +٤٠٠٬٠٠٠"',
+              'n("safe","خزنة صغيرة\\nمفتاح + ٦٠٠٬٠٠٠",-52,28,3,1.2,'
+              '()=>this.state==="play"&&this.jobS===0,'
+              '()=>{this.jobS=1,this.sfx("click"),this.toastMsg("هات مفتاح الخزنة من نص الشارع")}),'
+              'n("key","خد مفتاح الخزنة",-45,20,3,1.2,'
+              '()=>this.state==="play"&&this.jobS===1,'
+              '()=>{this.jobS=2,this.sfx("click"),this.toastMsg("المفتاح في إيدك. افتح الخزنة")}),'
+              'n("safeopen","افتح الخزنة\\n+٦٠٠٬٠٠٠",-38,12,3,1.4,'
+              '()=>this.state==="play"&&this.jobS===2,'
+              '()=>{this.jobS=3,this.bank+=6e5,this.sfx("click"),this.toastMsg("الخزنة اتفتحت. +٦٠٠٬٠٠٠ جنيه في الرصيد")}),'
+              'n("dlv","توصيل شنطة\\n٤٥ ثانية · +٤٠٠٬٠٠٠"', 1)
+          rep('jd:W.jobD||0,jt:Math.round(W.jobDT||0),', 'jd:W.jobD||0,jt:Math.round(W.jobDT||0),js:W.jobS||0,', 1)
+          rep('Lo="v116"', 'Lo="v123"')
+          io.open('preview/assets/index-v123.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v122.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v123.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v122.js' preview/index.html
+          grep -c 'index-v123.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
