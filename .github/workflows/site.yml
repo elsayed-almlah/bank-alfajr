@@ -55,7 +55,7 @@ jobs:
           rep('طوّر الشنطة · ٦٠٠٬٠٠٠', 'طوّر الشنطة\\n٦٠٠٬٠٠٠')
           rep('طوّر المسدس · ٤٠٠٬٠٠٠', 'طوّر المسدس\\n٤٠٠٬٠٠٠')
           rep('this.bagUp=0,this.gunUp=0,',
-              'this.bagUp=0,this.gunUp=0,this.carRented=0,this.carStolen=0,', 2)
+              'this.bagUp=0,this.gunUp=0,this.carRented=0,this.carStolen=0,this.pcar=[],', 2)
           rep('enterCar(t=0){if(this.state!=="play")return;',
               'enterCar(t=0){if(this.state!=="play")return;'
               'if(!this.carRented&&!this.carStolen){this.carStolen=!0;'
@@ -68,17 +68,39 @@ jobs:
               'this.carInter=this.inters[this.inters.length-1]}', 1)
           rep('gu:W.gunUp?1:0,bu:W.bagUp||0,cap:W.bagCap||0,',
               'gu:W.gunUp?1:0,bu:W.bagUp||0,cap:W.bagCap||0,rt:W.carRented?1:0,sl:W.carStolen?1:0,', 1)
-          rep('Lo="v116"', 'Lo="v119"')
-          io.open('preview/assets/index-v119.js', 'w', encoding='utf-8').write(s)
+          rep('this.mkHuman=(LK)=>To(this.r,gs,{...r,...LK,ownTex:!0,lift:.15,selfLit:.15,yawOff:Math.PI,calm:0,idleSpeed:.55})',
+              'this.mkHuman=(LK)=>To(this.r,gs,{...r,ownTex:!0,lift:.15,yawOff:Math.PI,calm:0,idleSpeed:.55,selfLit:.15,...LK})', 1)
+          rep('const LK={skin:[.62,.47,.37],shirt:[.05,.07,.15],pants:[.03,.03,.05],shoes:[.02,.02,.02],cap:[.02,.03,.08]};',
+              'const LK={skin:[.5,.38,.3],shirt:[.03,.04,.09],pants:[.02,.02,.04],shoes:[.02,.02,.02],cap:[.01,.02,.05],selfLit:.03};', 1)
+          rep('spawnCops(){',
+              'updatePoliceCars(t){if(!this.policeHere||!this.w.policeCars.length)return;'
+              'this.w.policeCars.forEach((c,i)=>{'
+              'this.pcar[i]=this.pcar[i]||{x:this.policePos[i].x,z:this.policePos[i].z,yaw:0};'
+              'const st=this.pcar[i];'
+              'const dx=this.px-st.x,dz=this.pz-st.z,d=Math.hypot(dx,dz);'
+              'st.yaw=Math.atan2(dx,-dz);'
+              'if(d>8){const sp=Math.min(d-7,9.5*t),ux=dx/d,uz=dz/d;'
+              'const nx=st.x+ux*sp,nz=st.z+uz*sp;'
+              'this.blocked(nx,st.z,.5)||(st.x=nx);'
+              'this.blocked(st.x,nz,.5)||(st.z=nz);}'
+              'c.model=he.model(st.x,0,st.z,st.yaw);'
+              'this.policePos[i].x=st.x;this.policePos[i].z=st.z;});}'
+              'spawnCops(){', 1)
+          rep('(this.state==="play"||this.state==="drive")&&this.updateCops(t),',
+              '(this.state==="play"||this.state==="drive")&&this.updatePoliceCars(t),(this.state==="play"||this.state==="drive")&&this.updateCops(t),', 1)
+          rep('rt:W.carRented?1:0,sl:W.carStolen?1:0,',
+              'rt:W.carRented?1:0,sl:W.carStolen?1:0,pc:(W.pcar||[]).map(j=>[Math.round(j.x),Math.round(j.z)]),', 1)
+          rep('Lo="v116"', 'Lo="v120"')
+          io.open('preview/assets/index-v120.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v119.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v120.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v119.js' preview/index.html
+          grep -c 'index-v120.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
