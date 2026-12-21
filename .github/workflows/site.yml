@@ -508,21 +508,33 @@ jobs:
               'spd:Math.round((Number(W.carSpeed)||0)*10)/10,'
               'fo:(W.foes||[]).map(f=>[Math.round(f.x),Math.round(f.z),f.hp||0,f.dead?1:0]),'
               'bm:W.bossMode||0,')
-          rep('Lo="v116"', 'Lo="v130"')
-          io.open('preview/assets/index-v130.js', 'w', encoding='utf-8').write(s)
+          # v131: hide the gun/hand viewmodel with any ending
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          rep("this.rbLamp&&(this.rbLamp.visible=!1),this.street&&(this.street.visible=!1),",
+              "this.rbLamp&&(this.rbLamp.visible=!1),this.street&&(this.street.visible=!1),"
+              "this.gun&&(this.gun.visible=!1),this.hand&&(this.hand.visible=!1),this.flash&&(this.flash.visible=!1),")
+          rep('Lo="v116"', 'Lo="v131"')
+          io.open('preview/assets/index-v131.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v130.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v131.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v130.js' preview/index.html
+          grep -c 'index-v131.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v130 (clean end screens, car rear detail, stage-4 objective)"
+          git diff --cached --quiet || git commit -m "preview: v131 (hide gun viewmodel on end screens)"
           git push
