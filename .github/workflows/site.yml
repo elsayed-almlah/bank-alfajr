@@ -444,21 +444,48 @@ jobs:
               'this.endTitle=this.bossMode===1?"النهاية: قسمت الغنيمة":this.bossMode===3?"النهاية: هربت من الزعيم":"النهاية: خرجت بالغنيمة",'
               'this.endLines=[...(this.bossMode===1?["الزعيم خد نصيبه وسابك تخرج. صفقة عادلة في عالم مش عادل."]:'
               'this.bossMode===3?["الزعيم بلّغ الشرطة، وجريت وراك، بس عربيتك سبقتهم."]:[]),`الغنيمة:')
-          rep('Lo="v116"', 'Lo="v128"')
-          io.open('preview/assets/index-v128.js', 'w', encoding='utf-8').write(s)
+          # v129: fixed timestep (1/60, max 12 steps) so slow devices stop running in slow motion
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          rep('this.started&&(this.update(s),this.netTick(s),this.stepRemotes(s)),',
+              'this.started&&(this.fixedUpdate(s),this.netTick(s),this.stepRemotes(s)),')
+
+          rep('update(t){this.time+=t,',
+              'fixedUpdate(s){this.acc=Math.min(.25,(this.acc||0)+s);let n=0;'
+              'while(this.acc>=1/60&&n<12){this.update(1/60),this.acc-=1/60,n++}'
+              'if(n>=12)this.acc=0;this.stepN=n}'
+              'update(t){this.time+=t,')
+
+          rep('dbgLoot(){this.loot=9e5,this.slots=4}',
+              'dbgLoot(){this.loot=9e5,this.slots=4}'
+              'dbgSteps(){const d0=this.carX;this.key={f:1,s:0,run:!1};this.carSpeed=15;this.carVx=-15;this.carVz=0;'
+              'const n=this.dbgN||60,dt=this.dbgDT||1/60;'
+              'for(let i=0;i<n;i++)this.fixedUpdate(dt);'
+              'this.dbgDist=Math.abs(this.carX-d0);this.dbgN=0}')
+
+          rep('spd:Math.round((Number(W.carSpeed)||0)*10)/10,',
+              'spd:Math.round((Number(W.carSpeed)||0)*10)/10,dd:Math.round((Number(W.dbgDist)||0)*100)/100,sn:W.stepN||0,')
+          rep('Lo="v116"', 'Lo="v129"')
+          io.open('preview/assets/index-v129.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v128.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v129.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v128.js' preview/index.html
+          grep -c 'index-v129.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v128 (boss choice endings, car wheels+boot, softer damage vignette)"
+          git diff --cached --quiet || git commit -m "preview: v129 (fixed 1/60 timestep, max 12 steps per frame)"
           git push
