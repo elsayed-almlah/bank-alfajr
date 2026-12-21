@@ -471,21 +471,58 @@ jobs:
 
           rep('spd:Math.round((Number(W.carSpeed)||0)*10)/10,',
               'spd:Math.round((Number(W.carSpeed)||0)*10)/10,dd:Math.round((Number(W.dbgDist)||0)*100)/100,sn:W.stepN||0,')
-          rep('Lo="v116"', 'Lo="v129"')
-          io.open('preview/assets/index-v129.js', 'w', encoding='utf-8').write(s)
+          # v130: hide the exit gate behind the end panel, car rear detail, stage-4 objective, foe state in debug
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          # 1. the green gate filled the end screen: hide the chase props whenever the run is over
+          rep('win(){if(this.state!=="play"&&this.state!=="drive")return;',
+              'hideChase(){this.exitMesh&&(this.exitMesh.visible=!1),this.rbMesh&&(this.rbMesh.visible=!1),'
+              'this.rbLamp&&(this.rbLamp.visible=!1),this.street&&(this.street.visible=!1),'
+              '(this.dressCars||[]).forEach(o=>{o.visible=!1})}'
+              'win(){if(this.state!=="play"&&this.state!=="drive")return;this.hideChase();')
+          rep('carBreak(){if(this.state!=="drive")return;', 'carBreak(){if(this.state!=="drive")return;this.hideChase();')
+          rep('die(){if(this.state!=="play"&&this.state!=="drive")return;', 'die(){if(this.state!=="play"&&this.state!=="drive")return;this.hideChase();')
+          rep('lose(t){this.state==="caught"||this.state==="won"||(this.shake=.9,',
+              'lose(t){this.state==="caught"||this.state==="won"||(this.hideChase(),this.shake=.9,')
+          rep('bossClear(){this.state="won",', 'bossClear(){this.hideChase(),this.state="won",')
+
+          # 2. rear of the car: boot lid, rear glass, seams
+          rep("g.box(n([.34,.045,.05],.3,.6,.2),-2.38,.86,-.76,-1.84,1.02,.76);",
+              "g.box(n([.34,.045,.05],.3,.6,.2),-2.38,.86,-.76,-1.84,1.02,.76);"
+              "g.box(n([.09,.1,.12],.16,.55,.5),-1.66,1.04,-.72,-1.28,1.46,.72);"
+              "g.box(n([.26,.03,.035],.25,.55,.3),-1.7,1.02,-.74,-1.24,1.09,.74);"
+              "g.box(n([.72,.72,.74],.3,.8,.35),-2.36,1.02,-.72,-1.9,1.07,.72);")
+
+          # 3. stage 4 objective names the choice
+          rep('if(this.stage4)return"٤ · واجه الزعيم عند العربية";',
+              'if(this.stage4)return this.bossDone?"٤ · العربية مستنياك":this.bossMode===2?"٤ · صفّي الزعيم ورجاله":"٤ · الزعيم سدّ الشارع · اختار";')
+
+          # 4. foe state for the fight test
+          rep('spd:Math.round((Number(W.carSpeed)||0)*10)/10,',
+              'spd:Math.round((Number(W.carSpeed)||0)*10)/10,'
+              'fo:(W.foes||[]).map(f=>[Math.round(f.x),Math.round(f.z),f.hp||0,f.dead?1:0]),'
+              'bm:W.bossMode||0,')
+          rep('Lo="v116"', 'Lo="v130"')
+          io.open('preview/assets/index-v130.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v129.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v130.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v129.js' preview/index.html
+          grep -c 'index-v130.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v129 (fixed 1/60 timestep, max 12 steps per frame)"
+          git diff --cached --quiet || git commit -m "preview: v130 (clean end screens, car rear detail, stage-4 objective)"
           git push
