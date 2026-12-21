@@ -603,10 +603,36 @@ jobs:
               'let d=1e9;for(const p of this.policePos){const q=Math.hypot(p.x-this.px,p.z-this.pz);q<d&&(d=q)}'
               'const g=Math.max(.012,Math.min(.1,.1*(1-d/70)));'
               'try{this.siren.g.gain.value=g}catch{}})(),this.alarmT+=t,')
-          io.open('preview/assets/index-v133.js', 'w', encoding='utf-8').write(s)
+          rep('Lo="v133"', 'Lo="v134"')
+          # v134: longer 5.1s CC0 engine loop, routed through a gain node because the source is quiet
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          rep('engine:""+new URL("snd-engine.wav",import.meta.url).href}',
+              'engine:""+new URL("snd-engine.mp3",import.meta.url).href}')
+
+          rep('startEngine(){if(this.snd&&this.snd.engine){try{const a=this.snd.engine;'
+              'a.currentTime=0,a.volume=this.muted?0:.45,a.play().catch(()=>{}),this.engSnd=a}catch{}}',
+              'startEngine(){if(this.snd&&this.snd.engine){try{const a=this.snd.engine;'
+              'if(!this.engGain&&this.ctx&&this.master){try{this.engGain=this.ctx.createGain(),'
+              'this.engGain.gain.value=6.5,this.engSrc=this.ctx.createMediaElementSource(a),'
+              'this.engSrc.connect(this.engGain),this.engGain.connect(this.master)}catch{}}'
+              'a.currentTime=0,a.volume=this.muted?0:.5,a.play().catch(()=>{}),this.engSnd=a}catch{}}')
+
+          rep('this.engSnd.volume=this.muted?0:.2+Math.min(1,Math.abs(u)/19.5)*.32);',
+              'this.engSnd.volume=this.muted?0:.3+Math.min(1,Math.abs(u)/19.5)*.3);')
+
+          rep('مؤثرات صوتية CC0 من OpenGameArt: الموتور domasx2 · الطلقة Tabasco · الكليك qubodup',
+              'مؤثرات صوتية CC0: الموتور ReadeOnly (sample.cloud) · الطلقة Tabasco · الكليك qubodup (OpenGameArt)')
+          io.open('preview/assets/index-v134.js', 'w', encoding='utf-8').write(s)
           PY
           OGA=https://opengameart.org/sites/default/files
-          curl -fsSL -o preview/assets/snd-engine.wav "$OGA/loop_0.wav"
+          curl -fsSL -o preview/assets/snd-engine.mp3 "https://files.sample.cloud/p/a/ast_01M8Z7FQ48FZRB6PVXY7X281BP/r1/preview.mp3"
           curl -fsSL -o /tmp/click.zip "$OGA/qubodup-click.zip" && unzip -p /tmp/click.zip qubodup-click/qubodup-click1.wav > preview/assets/snd-click.wav
           curl -fsSL -o /tmp/guns.zip "$OGA/sounds.zip" && unzip -p /tmp/guns.zip sounds/shotty.wav > preview/assets/snd-shot.wav
           cat > CREDITS.md <<'CRD'
@@ -614,24 +640,24 @@ jobs:
 
           Sound effects, all CC0 (public domain) from OpenGameArt:
 
-          - snd-engine.wav - racing car engine sound loops (loop_0.wav) by domasx2 - https://opengameart.org/content/racing-car-engine-sound-loops
+          - snd-engine.mp3 - Engine2 idle loop by ReadeOnly (5.1 s, CC0 1.0) - https://sample.cloud/sounds/ast_01M8Z7FQ48FZRB6PVXY7X281BP
           - snd-shot.wav - Gunshot Sounds (shotty.wav) by Tabasco - https://opengameart.org/content/gunshot-sounds
           - snd-click.wav - Button Click Sound Effect CC0 (qubodup-click1.wav) by qubodup - https://opengameart.org/content/button-click-sound-effect-cc0public-domain
 
           Voice clips v1-v8 and all 3D models and textures are the project's own assets.
           CRD
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v133.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v134.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">.f3-side>:nth-child(7){top:calc(env(safe-area-inset-top,0px) + 132px)!important;left:10px!important}#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v133.js' preview/index.html
+          grep -c 'index-v134.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v133 (siren distance fade, louder UI click, engine top rate)"
+          git diff --cached --quiet || git commit -m "preview: v134 (5.1s CC0 engine loop, gain node, credits)"
           git push
