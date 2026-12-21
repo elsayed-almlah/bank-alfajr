@@ -240,22 +240,134 @@ jobs:
               'const t=[["supercar",V1],["suv",$1],["street",H1]];')
           rep('(async()=>{try{ri=await D1(bn(b1)),e==null||e()}catch{}})()',
               '(async()=>{e==null||e()})()')
-          rep('Lo="v116"', 'Lo="v125"')
-          io.open('preview/assets/index-v125.js', 'w', encoding='utf-8').write(s)
+          # v126: empty-loot ending, real car body + lights, street dressing for the chase
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          # 1. empty-loot ending is its own ending
+          rep('win(){if(this.state!=="play"&&this.state!=="drive")return;',
+              'win(){if(this.state!=="play"&&this.state!=="drive")return;'
+              'if(this.loot<=0){this.state="won",this.say("v7"),this.stopSiren(),this.stopEngine();'
+              'const t=Math.round(this.time);'
+              'this.endTitle="النهاية: خرجت من غير غنيمة";'
+              'this.endLines=["الشنطة فاضية: مفيش ولا جنيه طلع من البنك.",'
+              '"خرجت من الحي بإيد فاضية، بس من غير كلابشات. البنك كسب الجولة.",'
+              '`الوقت: ${Math.floor(t/60)} دقيقة و${t%60} ثانية`];return}')
+
+          # 2. player's car: skip the GLB, use the procedural body (wheels, glass, lights) and a red paint
+          rep('E==="sport"&&q(m,"supercar",F,V,T)', 'E==="sport"&&!Ne&&q(m,"supercar",F,V,T)')
+          rep(',z=r([.05,.07,.12],.22,.7),', ',z=r([.4,.055,.06],.26,.62,[0,0,0],{selfLit:.22}),')
+
+          # 3. car lights kit + street dressing, built once
+          rep('buildBurst(){',
+              'buildCarKit(){const t=this.r,n=(c,d=.6,v=0,sl=.3,e=[0,0,0])=>({albedo:t.white,normal:null,rough:d,metal:v,tint:c,emissive:e,selfLit:sl,tile:1});'
+              'const g=new Ut,tl=n([1,.09,.06],.45,0,.9,[2.4,.1,.06]),hl=n([1,.97,.86],.35,0,.9,[2.8,2.5,2.1]);'
+              'for(const sz of [-.58,.58]){g.box(tl,-2.3,.62,sz-.24,-2.18,.84,sz+.24);g.box(hl,2.18,.58,sz-.22,2.3,.78,sz+.22)}'
+              'g.box(tl,-2.32,.5,-.7,-2.24,.58,.7);'
+              'this.carKit=t.mesh(g),this.carKit.visible=!1;'
+              'const p=n([.14,.15,.17],.6,.5,.2),lp=n([1,.86,.55],.4,0,.9,[1.5,1.2,.55]);'
+              'const st=new Ut,si=n([.75,.12,.1],.5,0,.5),sd=n([.9,.9,.95],.45,0,.6,[.5,.55,.7]);'
+              'for(let i=0;i<6;i++){const x=-18-i*24,z=i%2?12.6:27.4;'
+              'st.cyl(p,x,0,z,.09,4.6,8,"y");st.box(p,x-.5,4.4,z-.09,x+.5,4.62,z+.09);st.box(lp,x-.42,4.1,z-.22,x+.42,4.3,z+.22)}'
+              'for(let i=0;i<3;i++){const x=-44-i*38;st.cyl(p,x,0,28.6,.08,3.2,8,"y");st.box(sd,x-1.6,2.4,28.4,x+1.6,3.5,28.75);st.box(si,x-1.5,2.5,28.75,x+1.5,3.4,28.8)}'
+              'for(let i=0;i<7;i++){const x=-26-i*19,z=i%2?13.4:26.6;'
+              'const bd=n([i%3===0?.5:i%3===1?.14:.58,i%3===0?.16:i%3===1?.2:.5,i%3===0?.15:i%3===1?.26:.55],.32,.6,.16);'
+              'st.box(bd,x-2.2,.32,z-.86,x+2.2,1.02,z+.86);'
+              'st.box(n([.1,.12,.16],.2,.65,.3),x-1.05,1.02,z-.76,x+.55,1.5,z+.76);'
+              'st.box(bd,x-2.25,.95,z-.9,x+2.25,1.05,z+.9);'
+              'st.box(n([1,.95,.8],.4,0,.85,[1.9,1.7,1.2]),x+2.12,.5,z-.72,x+2.24,.66,z+.72);'
+              'st.box(n([1,.12,.09],.4,0,.85,[1.6,.12,.1]),x-2.24,.5,z-.72,x-2.12,.66,z+.72);'
+              'for(const sx of [-1.4,1.4])for(const sz of [-.88,.88])st.cyl(n([.05,.05,.06],.85,0,.05),x+sx,.33,z+sz,.33,.24,10,"z")}'
+              'this.street=t.mesh(st),this.street.visible=!1;'
+              'this.streetLights=[];for(let i=0;i<6;i++){const x=-18-i*24,z=i%2?12.6:27.4;'
+              'if(i%2===0)this.streetLights.push({x,y:4.2,z,r:1.5,g:1.15,b:.6,range:17})}'
+              '}buildBurst(){')
+
+          rep('this.buildCars(),this.buildChase(),',
+              'this.buildCars(),this.buildChase(),this.buildCarKit(),')
+
+          # 4. render the new meshes
+          rep('...this.rbMesh?[this.rbMesh]:[],...this.rbLamp?[this.rbLamp]:[],...this.exitMesh?[this.exitMesh]:[]];',
+              '...this.rbMesh?[this.rbMesh]:[],...this.rbLamp?[this.rbLamp]:[],...this.exitMesh?[this.exitMesh]:[],'
+              '...this.carKit?[this.carKit]:[],...this.street?[this.street]:[],...(this.dressCars||[])];')
+
+          # 5. place the car kit with the car every frame, and switch on the street dressing in the chase
+          rep('this.state==="drive"&&this.stepDrive(t),',
+              'this.state==="drive"&&this.stepDrive(t),'
+              'this.carKit&&(this.state==="drive"?(this.carKit.visible=!0,this.carKit.model=he.model(this.carX,0,this.carZ,this.carYaw))'
+              ':(this.cars&&this.cars[0]?(this.carKit.visible=!0,this.carKit.model=he.model(this.cars[0].x,0,this.cars[0].z,this.cars[0].yaw)):0)),')
+
+          rep('this.sayVoice("حاجز قدامك. خد بالك."),this.toastMsg("حاجز قدامك! لف حواليه أو اكسر")}}',
+              'this.sayVoice("حاجز قدامك. خد بالك."),this.toastMsg("حاجز قدامك! لف حواليه أو اكسر"),'
+              'this.street&&(this.street.visible=!0),'
+              '(this.dressCars||[]).forEach(o=>{o.visible=!0}),'
+              'this.streetLights&&this.w.lights.push(...this.streetLights)}}')
+
+          # 6. reset: hide the dressing again
+          rep('this.rbMesh&&(this.rbMesh.visible=!1),this.rbLamp&&(this.rbLamp.visible=!1),this.exitMesh&&(this.exitMesh.visible=!1),',
+              'this.rbMesh&&(this.rbMesh.visible=!1),this.rbLamp&&(this.rbLamp.visible=!1),this.exitMesh&&(this.exitMesh.visible=!1),'
+              'this.street&&(this.street.visible=!1),(this.dressCars||[]).forEach(o=>{o.visible=!1}),', 2)
+
+          # 7. debug: jump straight to the chase gate for the win test
+          rep('dbgChase(){this.state="play",this.enterCar(0),this.policeHere=!0,this.alarmLvl=3}',
+              'dbgChase(){this.state="play",this.enterCar(0),this.policeHere=!0,this.alarmLvl=3}'
+              'dbgLoot(){this.loot=9e5,this.slots=4}')
+
+          rep('children:r.state==="won"?"نجحت":"فشلت"',
+              'children:r.state==="won"?(r.loot>0?"نجحت":"خرجت فاضي"):"فشلت"')
+          # v127: camera diagnostics, asphalt tiling, barricade grounded
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          # asphalt: tile the street texture instead of stretching one copy, kill the shine
+          rep('const E={albedo:$.street,normal:null,rough:.85,metal:0,tint:[.6,.64,.76],emissive:[0,0,0],selfLit:.32,tile:1};',
+              'const E={albedo:$.street,normal:null,rough:.96,metal:0,tint:[.55,.58,.66],emissive:[0,0,0],selfLit:.16,tile:7};')
+
+          # barricade sits on the road: lower the boards, thicker feet
+          rep('for(let i=0;i<3;i++){const y=.42+i*.44;',
+              'for(let i=0;i<3;i++){const y=.14+i*.42;')
+          rep('for(let i=0;i<4;i++){const z=-2.4+i*1.6;g.box(l,-.12,0,z-.1,.12,1.62,z+.1)}',
+              'for(let i=0;i<4;i++){const z=-2.4+i*1.6;g.box(l,-.16,0,z-.16,.16,1.42,z+.16)}')
+          rep('g.box(l,-.14,1.62,-2.6,.14,1.72,2.6);', 'g.box(l,-.15,1.4,-2.6,.15,1.5,2.6);')
+          rep('a.box(am,-.15,1.74,-2.55,.15,1.98,-2.25);a.box(am,-.15,1.74,2.25,.15,1.98,2.55);',
+              'a.box(am,-.15,1.5,-2.55,.15,1.74,-2.25);a.box(am,-.15,1.5,2.25,.15,1.74,2.55);')
+
+          # camera numbers in the debug state
+          rep('spd:Math.round((Number(W.carSpeed)||0)*10)/10,',
+              'spd:Math.round((Number(W.carSpeed)||0)*10)/10,'
+              'cax:Math.round(Number(W.camX)*10)/10,cay:Math.round(Number(W.camY)*10)/10,caz:Math.round(Number(W.camZ)*10)/10,'
+              'kx:Math.round(Number(W.carX)*10)/10,kz:Math.round(Number(W.carZ)*10)/10,')
+
+          # chase camera: 3.6 m behind, 1.8 m high, snap when it falls far behind
+          rep('const N=this.carX-i*(6.8+Math.abs(u)*.08)-this.carVx*.08,M=this.carZ-l*(6.8+Math.abs(u)*.08)-this.carVz*.08,P=Math.min(1,7.5*n);this.camX+=(N-this.camX)*P,this.camZ+=(M-this.camZ)*P;const D=2.85+Math.abs(u)*.025-(c?.16:0);this.camY+=(D-this.camY)*Math.min(1,6*n);',
+              'const N=this.carX-i*(5.2+Math.abs(u)*.06)-this.carVx*.06,M=this.carZ-l*(5.2+Math.abs(u)*.06)-this.carVz*.06,cf=Math.hypot(N-this.camX,M-this.camZ)>12,P=cf?1:Math.min(1,9*n);this.camX+=(N-this.camX)*P,this.camZ+=(M-this.camZ)*P;const D=1.8+Math.abs(u)*.012;this.camY+=(D-this.camY)*(cf?1:Math.min(1,6*n));')
+          rep('c=[this.carX+P*9,1.1,this.carZ+D*9]', 'c=[this.carX+P*7,1.05,this.carZ+D*7]')
+          rep('Lo="v116"', 'Lo="v127"')
+          io.open('preview/assets/index-v127.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v125.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v127.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           sed -i 's|<title>بنك الفجر</title>|<title>بنك الفجر</title><link rel="icon" href="data:,"/>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v125.js' preview/index.html
+          grep -c 'index-v127.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v125 (escape chase: distance, car damage, roadblock)"
+          git diff --cached --quiet || git commit -m "preview: v127 (chase camera, asphalt tiling, grounded barricade, car body, empty-loot ending)"
           git push
