@@ -141,21 +141,121 @@ jobs:
               '(this.jobC=2,this.bank+=5e5,this.sfx("click"),this.toastMsg("العربية اتسلّمت. +٥٠٠٬٠٠٠ جنيه في الرصيد")),'
               '(this.jobS===1||this.jobS===2)&&this.alarmLvl>=3&&', 1)
           rep('js:W.jobS||0,', 'js:W.jobS||0,jc:W.jobC||0,', 1)
-          rep('Lo="v116"', 'Lo="v124"')
-          io.open('preview/assets/index-v124.js', 'w', encoding='utf-8').write(s)
+          # v125: real escape chase - distance goal, car damage, roadblock, exit gate
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          rep('this.escT=0,this.escChase=!1,',
+              'this.escT=0,this.escChase=!1,this.carHp=120,this.escLeft=-1,this.rbCol=null,this.rbHit=0,this.chaseT=0,', 2)
+
+          rep('this.policeHere=!1,this.policeCatch=0,',
+              'this.policeHere=!1,this.policeCatch=0,this.carHp=120,this.escLeft=-1,this.chaseT=0,this.rbHit=0,'
+              'this.rbCol&&(this.rbCol.on=!1),this.rbCol=null,'
+              'this.rbMesh&&(this.rbMesh.visible=!1),this.rbLamp&&(this.rbLamp.visible=!1),this.exitMesh&&(this.exitMesh.visible=!1),', 2)
+
+          rep('this.buildCars(),this.buildGun(),this.buildBurst(),',
+              'this.buildCars(),this.buildChase(),this.buildGun(),this.buildBurst(),')
+
+          rep('buildBurst(){',
+              'buildChase(){const t=this.r,n=(c,d=.6,v=0,sl=.3,e=[0,0,0])=>({albedo:t.white,normal:null,rough:d,metal:v,tint:c,emissive:e,selfLit:sl,tile:1});'
+              'const g=new Ut,b=n([.8,.15,.11],.7,0,.3),w=n([.95,.93,.9],.55,0,.38),l=n([.18,.19,.22],.5,.55,.2);'
+              'for(let i=0;i<3;i++){const y=.42+i*.44;g.box(b,-.09,y,-2.6,.09,y+.3,2.6);g.box(w,.09,y+.06,-2.6,.11,y+.24,2.6);g.box(w,-.11,y+.06,-2.6,-.09,y+.24,2.6)}'
+              'for(let i=0;i<4;i++){const z=-2.4+i*1.6;g.box(l,-.12,0,z-.1,.12,1.62,z+.1)}'
+              'g.box(l,-.14,1.62,-2.6,.14,1.72,2.6);'
+              'this.rbMesh=t.mesh(g),this.rbMesh.visible=!1;'
+              'const a=new Ut,am=n([1,.6,.1],.5,0,.9,[1.6,.6,.04]);a.box(am,-.15,1.74,-2.55,.15,1.98,-2.25);a.box(am,-.15,1.74,2.25,.15,1.98,2.55);'
+              'this.rbLamp=t.mesh(a),this.rbLamp.visible=!1;'
+              'const x=new Ut,gm=n([.1,.6,.3],.45,0,.7,[.04,.7,.3]);x.box(gm,-.3,0,-4.9,.3,4.2,-4.5);x.box(gm,-.3,0,4.5,.3,4.2,4.9);x.box(gm,-.3,4.2,-4.9,.3,4.75,4.9);'
+              'const y2=n([.85,.97,.9],.35,0,.95,[.5,.95,.6]);x.box(y2,-.34,4.75,-5,0.34,5.05,5);'
+              'this.exitMesh=t.mesh(x),this.exitMesh.visible=!1;'
+              'this.exitLight={x:-150,y:3.4,z:20,r:.25,g:.95,b:.5,range:26};'
+              '}buildBurst(){')
+
+          rep('if(this.lootFlash>0){',
+              'this.state==="drive"&&this.exitLight&&i.push(this.exitLight);if(this.lootFlash>0){')
+
+          rep('...this.dust?[this.dust]:[]];',
+              '...this.dust?[this.dust]:[],...this.rbMesh?[this.rbMesh]:[],...this.rbLamp?[this.rbLamp]:[],...this.exitMesh?[this.exitMesh]:[]];')
+
+          rep('win(){if(this.state!=="play"&&this.state!=="drive")return;',
+              'smashRb(){if(!this.rbCol||!this.rbCol.on)return;'
+              'this.rbCol.on=!1,this.rbMesh.visible=!1,this.rbLamp.visible=!1,this.rbHit++,'
+              'this.carHp=Math.max(0,this.carHp-24),this.carVx*=.5,this.carVz*=.5,this.shake=.9,'
+              'this.burstAt(this.carX,this.carZ),this.sfx("thud"),this.toastMsg("الحاجز اتكسر — العربية اتعورت"),'
+              'this.carHp<=0&&this.carBreak()}'
+              'carBreak(){if(this.state!=="drive")return;this.state="caught",this.mini=null,this.stopEngine(),this.stopSiren(),this.say("v8"),this.shake=1;'
+              'const t=this.loot;this.loot=0,this.slots=0,this.endTitle="النهاية: العربية باظت",'
+              'this.endLines=[t?`الشنطة ضاعت: ${t.toLocaleString("ar-EG")} جنيه`:"العربية باظت قبل ما توصل لحاجة.",'
+              '`الرصيد في البنك: ${this.bank.toLocaleString("ar-EG")} جنيه`,'
+              '`الوقت: ${Math.floor(this.time/60)} دقيقة و${Math.round(this.time%60)} ثانية`]}'
+              'updateChase(t,n){if(!this.policeHere)return;this.chaseT=(this.chaseT||0)+t;'
+              'if(!this.rbCol){const rx=Math.max(-138,Math.min(-40,Math.round(this.carX-46)));'
+              'this.rbCol={x0:rx-1.2,x1:rx+1.2,z0:16.4,z1:21.7,on:!0,vision:"block"},this.w.colliders.push(this.rbCol),'
+              'this.rbMesh.visible=!0,this.rbMesh.model=he.model(rx,0,19,0),'
+              'this.rbLamp.visible=!0,this.rbLamp.model=he.model(rx,0,19,0),'
+              'this.exitMesh.visible=!0,this.exitMesh.model=he.model(-150,0,20,0),'
+              'this.sayVoice("حاجز قدامك. خد بالك."),this.toastMsg("حاجز قدامك! لف حواليه أو اكسر")}}'
+              'win(){if(this.state!=="play"&&this.state!=="drive")return;')
+
+          rep('this.loot>0&&this._escD>5&&this.win();',
+              'this.escLeft=Math.max(0,this.carX+150),this.state==="drive"&&this.updateChase(t,n),this.carX<=-150&&this.win();')
+
+          rep('const f=(Q,z)=>{if(this.blocked(Q,z,.95))return!0;',
+              'const f=(Q,z)=>{const rb=this.rbCol;'
+              'if(rb&&rb.on&&Q>rb.x0-.95&&Q<rb.x1+.95&&z>rb.z0-.95&&z<rb.z1+.95){'
+              'if(Math.abs(this.carSpeed)>7.5)this.smashRb();else return!0}'
+              'if(this.blocked(Q,z,.95))return!0;')
+
+          rep('const s=this.state==="drive"?.34:1,l=Math.round((11+Math.random()*6)*s);this.hp=Math.max(0,this.hp-l);',
+              'const s=this.state==="drive"?.34:1,l=Math.round((11+Math.random()*6)*s);'
+              'if(this.state==="drive"){this.carHp=Math.max(0,this.carHp-l*1.4),this.carHp<=0&&this.carBreak()}'
+              'else this.hp=Math.max(0,this.hp-l);')
+
+          cut('if(this.state==="drive")return this.loot>0?', ';if(this.alarmLvl>=4)return',
+              'if(this.state==="drive"){const d=Math.max(0,Math.round(this.carX+150));'
+              'return (this.loot>0?"٣ · اطلع من الحي · ":"٣ · اهرب من غير غنيمة · ")+d+"م"}'
+              ';if(this.alarmLvl>=4)return')
+
+          rep('hud(){return{state:this.state,objective:this.objective(),',
+              'hud(){return{state:this.state,objective:this.objective(),car:this.state==="drive"?Math.round(this.carHp):-1,')
+
+          rep('spd:Math.round((Number(W.carSpeed)||0)*10)/10,',
+              'spd:Math.round((Number(W.carSpeed)||0)*10)/10,ch:Math.round(Number(W.carHp)||0),el:Math.round(Number(W.escLeft)||0),rb:W.rbCol&&W.rbCol.on?1:0,pr:W.pr||"",tr:(W.w&&W.w.traffic||[]).map(j=>[Math.round(j.x),Math.round(j.z),j.dir]),blk:W.state==="drive"&&W.blocked(W.carX-1.2,W.carZ,.95)?1:0,')
+
+          rep('L.jsx("div",{className:"f3-detect","aria-label":"مستوى الكشف"',
+              '(r.car>=0?L.jsx("div",{className:"f3-hp f3-car","aria-label":"حالة العربية",children:L.jsx("b",{style:{transform:`scaleX(${Math.max(0,Math.min(1,(r.car??100)/100))})`,background:(r.car??100)>50?"#8ec5ff":"#e8833a"}})}):null),'
+              'L.jsx("div",{className:"f3-detect","aria-label":"مستوى الكشف"')
+
+          rep('dbgDrive(){this.state="play",this.enterCar(0)}',
+              'dbgDrive(){this.state="play",this.enterCar(0)}'
+              'dbgProbe(){const o=[];for(const z of [17,19,21,23,25]){let r="";for(let x=20;x>=-160;x-=4)r+=this.blocked(x,z,.95)?1:0;o.push(z+":"+r)}this.pr=o.join(" ")}'
+              'dbgChase(){this.state="play",this.enterCar(0),this.policeHere=!0,this.alarmLvl=3}')
+
+          rep('const t=[["supercar",V1],["suv",$1],["sedan3",B1],["street",H1]];',
+              'const t=[["supercar",V1],["suv",$1],["street",H1]];')
+          rep('(async()=>{try{ri=await D1(bn(b1)),e==null||e()}catch{}})()',
+              '(async()=>{e==null||e()})()')
+          rep('Lo="v116"', 'Lo="v125"')
+          io.open('preview/assets/index-v125.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v124.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v125.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
           sed -i 's|</head>|<style id="f3-pos">.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
+          sed -i 's|<title>بنك الفجر</title>|<title>بنك الفجر</title><link rel="icon" href="data:,"/>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v124.js' preview/index.html
+          grep -c 'index-v125.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v117 (bag + gun upgrades)"
+          git diff --cached --quiet || git commit -m "preview: v125 (escape chase: distance, car damage, roadblock)"
           git push
