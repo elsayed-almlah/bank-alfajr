@@ -568,10 +568,11 @@ jobs:
           rep('else if(t==="click"){const s=n.createOscillator(),i=n.createGain();',
               'else if(t==="click"){this.playSnd("click",.45);const s=n.createOscillator(),i=n.createGain();')
 
-          rep('children:i?"خروج من الشاشة":"ملء الشاشة"}),',
-              'children:i?"خروج من الشاشة":"ملء الشاشة"}),'
-              'L.jsx("button",{type:"button",className:"f3-chip",onPointerDown:se,'
-              'onClick:()=>{O&&O.toggleMute&&O.toggleMute()},children:r.muted?"🔇":"🔊"}),')
+          rep(']})]}),r.state==="play"&&!r.mini?',
+              ']})'
+              ',L.jsx("button",{type:"button",className:"f3-chip f3-mute",onPointerDown:se,'
+              'onClick:()=>{O&&O.toggleMute&&O.toggleMute()},children:r.muted?"🔇":"🔊"})'
+              ']}),r.state==="play"&&!r.mini?')
 
           rep('hp:Math.round(Number(W.hp)||0),',
               'hp:Math.round(Number(W.hp)||0),muted:!!W.muted,')
@@ -603,7 +604,7 @@ jobs:
           sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v132.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
-          sed -i 's|</head>|<style id="f3-pos">#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
+          sed -i 's|</head>|<style id="f3-pos">.f3-side>:nth-child(7){top:calc(env(safe-area-inset-top,0px) + 132px)!important;left:10px!important}#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
           grep -c 'index-v132.js' preview/index.html
