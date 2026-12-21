@@ -269,6 +269,9 @@ jobs:
               'const g=new Ut,tl=n([1,.09,.06],.45,0,.9,[2.4,.1,.06]),hl=n([1,.97,.86],.35,0,.9,[2.8,2.5,2.1]);'
               'for(const sz of [-.58,.58]){g.box(tl,-2.3,.62,sz-.24,-2.18,.84,sz+.24);g.box(hl,2.18,.58,sz-.22,2.3,.78,sz+.22)}'
               'g.box(tl,-2.32,.5,-.7,-2.24,.58,.7);'
+              'g.box(n([.34,.045,.05],.3,.6,.2),-2.38,.86,-.76,-1.84,1.02,.76);'
+              'g.box(n([.3,.04,.045],.3,.6,.2),-2.24,1.02,-.7,-1.9,1.08,.7);'
+              'for(const sx of [-1.45,1.45])for(const sz of [-1.04,1.04]){g.cyl(n([.045,.045,.05],.9,0,.04),sx,.36,sz,.36,.28,14,"z");g.cyl(n([.6,.62,.66],.35,.85,.12),sx,.36,sz,.19,.3,10,"z")}'
               'this.carKit=t.mesh(g),this.carKit.visible=!1;'
               'const p=n([.14,.15,.17],.6,.5,.2),lp=n([1,.86,.55],.4,0,.9,[1.5,1.2,.55]);'
               'const st=new Ut,si=n([.75,.12,.1],.5,0,.5),sd=n([.9,.9,.95],.45,0,.6,[.5,.55,.7]);'
@@ -352,22 +355,110 @@ jobs:
           rep('const N=this.carX-i*(6.8+Math.abs(u)*.08)-this.carVx*.08,M=this.carZ-l*(6.8+Math.abs(u)*.08)-this.carVz*.08,P=Math.min(1,7.5*n);this.camX+=(N-this.camX)*P,this.camZ+=(M-this.camZ)*P;const D=2.85+Math.abs(u)*.025-(c?.16:0);this.camY+=(D-this.camY)*Math.min(1,6*n);',
               'const N=this.carX-i*(5.2+Math.abs(u)*.06)-this.carVx*.06,M=this.carZ-l*(5.2+Math.abs(u)*.06)-this.carVz*.06,cf=Math.hypot(N-this.camX,M-this.camZ)>12,P=cf?1:Math.min(1,9*n);this.camX+=(N-this.camX)*P,this.camZ+=(M-this.camZ)*P;const D=1.8+Math.abs(u)*.012;this.camY+=(D-this.camY)*(cf?1:Math.min(1,6*n));')
           rep('c=[this.carX+P*9,1.1,this.carZ+D*9]', 'c=[this.carX+P*7,1.05,this.carZ+D*7]')
-          rep('Lo="v116"', 'Lo="v127"')
-          io.open('preview/assets/index-v127.js', 'w', encoding='utf-8').write(s)
+
+          # red damage vignette: edges only, weaker, and only strong below 30% health
+          rep('const a=document.getElementById("f3-hit");a&&(a.classList.add("on"),setTimeout(()=>a.classList.remove("on"),170));this.hp<=0&&this.die()',
+              'const a=document.getElementById("f3-hit");this.hp<30&&a&&(a.classList.add("on"),setTimeout(()=>a.classList.remove("on"),170));this.hp<=0&&this.die()')
+          # v128: boss confrontation becomes a real choice - split / fight / run
+          def cut(a, b, new, count=1):
+              global s
+              assert s.count(a) == count, a[:40]
+              i = s.find(a)
+              j = s.find(b, i)
+              assert j > i, b[:40]
+              s = s[:i] + new + s[j + len(b):]
+
+          # state
+          rep('this.rbCol=null,this.rbHit=0,this.chaseT=0,',
+              'this.rbCol=null,this.rbHit=0,this.chaseT=0,this.foes=[],this.bossMode=0,this.bossWon=!1,', 2)
+
+          # three prompts at the boss instead of one
+          rep("n(\"boss\",\"واجه الزعيم\",Po,No,3.0,1.6,()=>this.stage4&&!this.bossDone,()=>{this.bossTalk()}),",
+              "n(\"boss1\",\"اقسم الغنيمة مع الزعيم\",Po-3.4,No+1.2,2.3,1.3,()=>this.stage4&&!this.bossDone,()=>{this.bossDeal()}),"
+              "n(\"boss2\",\"واجه الزعيم\",Po,No+2.6,2.3,1.3,()=>this.stage4&&!this.bossDone,()=>{this.bossFight()}),"
+              "n(\"boss3\",\"اهرب بالشنطة\",Po+3.4,No+1.2,2.3,1.3,()=>this.stage4&&!this.bossDone,()=>{this.bossRun()}),")
+
+          # boss logic
+          rep('bossTalk(){',
+              'bossDeal(){if(this.bossDone)return;this.bossDone=!0,this.bossMode=1;'
+              'const c=Math.round(this.loot*.4);this.loot-=c,this.slots=Math.max(0,Math.round(this.slots*.6));'
+              'this.sayVoice("اتفقنا. خد الباقي."),this.sub="الزعيم: اتفقنا. خد الباقي.",this.subT=6;'
+              'this.toastMsg("قسمت الغنيمة: الزعيم خد "+c.toLocaleString("en-US")+" جنيه")}'
+              'bossRun(){if(this.bossDone)return;this.bossDone=!0,this.bossMode=3;'
+              'this.sayVoice("شوفت؟ قلتلك. الشرطة جاية."),this.sub="الزعيم: شوفت؟ الشرطة جاية.",this.subT=6;'
+              'this.alarm=!0,this.alarmLvl=4,this.policeT=1.5,this.toastMsg("الزعيم بلّغ الشرطة. اهرب بالعربية")}'
+              'bossFight(){if(this.bossDone)return;this.bossDone=!0,this.bossMode=2;'
+              'this.sayVoice("طب خد."),this.sub="الزعيم: طب خد.",this.subT=5;'
+              'const L=[[Po,No+1],[Po-2.6,No+3.2],[Po+2.6,No+3.2]];'
+              'this.foes=L.map((p,i)=>{const m=this.w.makeLook({skin:[.62,.47,.37],hair:[.05,.04,.035],'
+              'top:[.1,.11,.13],pants:[.07,.08,.11],shoes:[.02,.02,.02],style:i?"cap":"short",'
+              'hat:[.05,.05,.06],sleeves:"long",gloves:!i});'
+              'm.place(p[0],0,p[1],0,0,0,!1,1.35);'
+              'return {x:p[0],z:p[1],yaw:0,ph:0,amp:0,fireT:1.1+i*.5,hp:i?1:2,dead:!1,active:!0,mesh:m,isBoss:!i}});'
+              'this.toastMsg("الزعيم ورجاله شدّوا السلاح")}'
+              'foeShot(f,d){this.tone(120,.12,.1,"square"),this.muzzleT=.09;'
+              'this.muzzleAt={x:f.x+Math.sin(f.yaw)*.55,z:f.z-Math.cos(f.yaw)*.55};this.shake=Math.max(this.shake,.12);'
+              'const r=Math.min(.85,Math.max(.28,1-d/30));'
+              'if(Math.random()<r){const l=Math.round(8+Math.random()*6);this.hp=Math.max(0,this.hp-l);'
+              'this.shake=Math.max(this.shake,.35);const a=document.getElementById("f3-hit");'
+              'this.hp<30&&a&&(a.classList.add("on"),setTimeout(()=>a.classList.remove("on"),170));'
+              'this.hp<=0&&this.lose("الزعيم ورجاله مسكوك.")}}'
+              'bossClear(){this.state="won",this.say("v7"),this.stopSiren(),this.stopEngine();'
+              'const t=Math.round(this.time);this.loot+=3e5;'
+              'this.endTitle="النهاية: واجهت الزعيم";'
+              'this.endLines=[`الغنيمة: ${this.loot.toLocaleString("ar-EG")} جنيه (منها ٣٠٠٬٠٠٠ من جيب الزعيم)`,'
+              '"الزعيم ورجاله وقعوا على الأسفلت. خدت نصيبهم كمان وخرجت من الحي.",'
+              '`الوقت: ${Math.floor(t/60)} دقيقة و${t%60} ثانية`]}'
+              'updateFoes(t){if(!this.foes||!this.foes.length)return;let a=0;'
+              'for(const f of this.foes){'
+              'if(f.dead){f.mesh.place(f.x,0,f.z,-f.yaw,0,0,!1,1.35);continue}'
+              'a++;const dx=this.px-f.x,dz=this.pz-f.z,d=Math.hypot(dx,dz)||1;f.yaw=Math.atan2(dx,-dz);'
+              'if(d>9){const sp=2.6*t;this.blocked(f.x+dx/d*sp,f.z,.4)||(f.x+=dx/d*sp);'
+              'this.blocked(f.x,f.z+dz/d*sp,.4)||(f.z+=dz/d*sp);f.ph+=t*7,f.amp=1}'
+              'else{f.amp+=((0)-f.amp)*Math.min(1,t*4),f.ph+=t*1.2}'
+              'f.mesh.place(f.x,0,f.z,-f.yaw,f.ph,f.amp,f.amp>.5,1.35);f.fireT-=t;'
+              'if(f.fireT<=0&&d<26&&this.state==="play"){f.fireT=1.5+Math.random()*.7,this.foeShot(f,d)}}'
+              'if(!a&&this.bossMode===2&&!this.bossWon)this.bossWon=!0,this.bossClear()}'
+              'bossTalk(){')
+
+          # foes are shootable
+          rep('for(const i of this.guards){if(!i.active||i.dead)continue;',
+              'for(const i of [...this.guards,...(this.foes||[])]){if(!i.active||i.dead)continue;')
+          rep('r&&(r.dead=!0,r.stun=0,r.chase=!1,r.seeing=!1,this.toastMsg(s>20?"طلقة من بعيد. الحارس وقع.":"الحارس وقع."),',
+              'r&&(r.hp&&r.hp>1?(r.hp--,this.toastMsg("الزعيم اتصاب. تاني مرة.")):'
+              '(r.dead=!0,r.stun=0,r.chase=!1,r.seeing=!1,this.toastMsg(r.isBoss===!1?"رجال الزعيم وقع.":s>20?"طلقة من بعيد. وقع.":"وقع.")),')
+
+          # frame loop
+          rep('(this.state==="play"||this.state==="drive")&&this.updatePoliceCars(t),',
+              'this.updateFoes(t),(this.state==="play"||this.state==="drive")&&this.updatePoliceCars(t),')
+
+          # render + reset
+          rep('...(this.dressCars||[])];',
+              '...(this.dressCars||[]),...(this.foes||[]).flatMap(f=>f.mesh.meshes())];')
+          rep('this.street&&(this.street.visible=!1),(this.dressCars||[]).forEach(o=>{o.visible=!1}),',
+              'this.street&&(this.street.visible=!1),(this.dressCars||[]).forEach(o=>{o.visible=!1}),'
+              '(this.foes||[]).forEach(f=>f.mesh.setVisible(!1)),this.foes=[],this.bossMode=0,this.bossWon=!1,', 2)
+
+          # endings from the boss choice
+          rep('this.endTitle="النهاية: خرجت بالغنيمة",this.endLines=[`الغنيمة:',
+              'this.endTitle=this.bossMode===1?"النهاية: قسمت الغنيمة":this.bossMode===3?"النهاية: هربت من الزعيم":"النهاية: خرجت بالغنيمة",'
+              'this.endLines=[...(this.bossMode===1?["الزعيم خد نصيبه وسابك تخرج. صفقة عادلة في عالم مش عادل."]:'
+              'this.bossMode===3?["الزعيم بلّغ الشرطة، وجريت وراك، بس عربيتك سبقتهم."]:[]),`الغنيمة:')
+          rep('Lo="v116"', 'Lo="v128"')
+          io.open('preview/assets/index-v128.js', 'w', encoding='utf-8').write(s)
           PY
           node --check preview/assets/index-v117.js || true
-          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v127.js|' preview/index.html > /tmp/pi.html
+          sed -E 's|assets/index-v1[0-9]+\.js|assets/index-v128.js|' preview/index.html > /tmp/pi.html
           sed -i '/data-deed-badge/d;/data-deed-report/d' /tmp/pi.html
           sed -i 's|<style id="f3-pos">[^<]*</style>||' /tmp/pi.html
-          sed -i 's|</head>|<style id="f3-pos">.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
-          sed -i 's|<title>بنك الفجر</title>|<title>بنك الفجر</title><link rel="icon" href="data:,"/>|' /tmp/pi.html
+          sed -i 's|</head>|<style id="f3-pos">#f3-hit{background:radial-gradient(ellipse at 50% 46%,rgba(255,0,0,0) 62%,rgba(255,26,26,.42) 100%)!important}.f3-act{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important;margin:0!important;min-width:198px!important;max-width:216px!important;align-self:auto!important;z-index:5;white-space:pre-line!important;padding:13px 16px!important;line-height:1.4!important;text-align:center!important;gap:6px!important}</style></head>|' /tmp/pi.html
           grep -c 'f3-pos' /tmp/pi.html
           mv /tmp/pi.html preview/index.html
-          grep -c 'index-v127.js' preview/index.html
+          grep -c 'index-v128.js' preview/index.html
       - name: commit
         run: |
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "preview: v127 (chase camera, asphalt tiling, grounded barricade, car body, empty-loot ending)"
+          git diff --cached --quiet || git commit -m "preview: v128 (boss choice endings, car wheels+boot, softer damage vignette)"
           git push
